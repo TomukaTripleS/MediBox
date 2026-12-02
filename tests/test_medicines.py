@@ -69,7 +69,7 @@ def test_search(auth_client, kit, medicine, search, names):
 
 
 @pytest.mark.parametrize("role", ["owner", "member"])
-def test_retrieve_update_delete(auth_client, kit, medicine, role):
+def test_retrieve_and_update(auth_client, kit, medicine, role):
     client = auth_client(role)
     detail = f"/api/kits/{kit.id}/medicines/{medicine.id}/"
     assert client.get(detail).data == {"id": medicine.id, **DATA}
@@ -77,8 +77,18 @@ def test_retrieve_update_delete(auth_client, kit, medicine, role):
     assert client.patch(detail, {"unit": "g"}, format="json").status_code == 200
     medicine.refresh_from_db()
     assert (medicine.name, medicine.search_name, medicine.unit) == ("Ібупрофен", "ібупрофен", "g")
-    assert client.delete(detail).status_code == 204
+
+
+def test_owner_can_delete(auth_client, kit, medicine):
+    response = auth_client("owner").delete(f"/api/kits/{kit.id}/medicines/{medicine.id}/")
+    assert response.status_code == 204
     assert Medicine.objects.count() == 0
+
+
+def test_member_cannot_delete(auth_client, kit, medicine):
+    response = auth_client("member").delete(f"/api/kits/{kit.id}/medicines/{medicine.id}/")
+    assert response.status_code == 403
+    assert Medicine.objects.get() == medicine
 
 
 def test_outsider_gets_404(auth_client, kit, medicine):

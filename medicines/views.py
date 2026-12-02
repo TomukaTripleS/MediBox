@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import viewsets
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 
 from kits.models import Kit
@@ -58,6 +59,8 @@ class MedicineViewSet(viewsets.ModelViewSet):
         logger.info("Medicine updated: medicine_id=%s user_id=%s", medicine.pk, self.request.user.pk)
 
     def perform_destroy(self, instance):
+        if instance.kit.owner_id != self.request.user.id:
+            raise PermissionDenied("Видаляти препарати може лише власник аптечки.")
         medicine_id = instance.pk
         instance.delete()
         logger.info("Medicine deleted: medicine_id=%s user_id=%s", medicine_id, self.request.user.pk)
