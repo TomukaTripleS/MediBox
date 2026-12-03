@@ -62,18 +62,25 @@ class MedicineViewSet(viewsets.ModelViewSet):
         return context
 
     def perform_create(self, serializer):
-        medicine = serializer.save(kit=self.get_kit())
+        with transaction.atomic():
+            medicine = serializer.save(kit=self.get_kit())
+            log_operation(medicine.kit, self.request.user, "add", medicine=medicine)
         logger.info("Medicine created: medicine_id=%s user_id=%s", medicine.pk, self.request.user.pk)
 
     def perform_update(self, serializer):
-        medicine = serializer.save()
+        with transaction.atomic():
+            medicine = serializer.save()
+            log_operation(medicine.kit, self.request.user, "edit", medicine=medicine)
         logger.info("Medicine updated: medicine_id=%s user_id=%s", medicine.pk, self.request.user.pk)
 
     def perform_destroy(self, instance):
         if instance.kit.owner_id != self.request.user.id:
             raise PermissionDenied("Видаляти препарати може лише власник аптечки.")
         medicine_id = instance.pk
-        instance.delete()
+        with transaction.atomic():
+            removed = sum(package.quantity for package in instance.packages.all())
+            log_operation(instance.kit, self.request.user, "delete", medicine=instance, delta=-removed)
+            instance.delete()
         logger.info("Medicine deleted: medicine_id=%s user_id=%s", medicine_id, self.request.user.pk)
 
 
