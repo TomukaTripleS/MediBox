@@ -9,12 +9,13 @@ from rest_framework.permissions import IsAuthenticated
 
 from kits.models import Kit
 
-from .models import Medicine
-from .serializers import MedicineSerializer
+from .models import Medicine, Package
+from .serializers import MedicineSerializer, PackageSerializer
 
 logger = logging.getLogger(__name__)
 
 KIT_ID = OpenApiParameter("kit_pk", int, OpenApiParameter.PATH)
+MEDICINE_ID = OpenApiParameter("medicine_pk", int, OpenApiParameter.PATH)
 SEARCH = OpenApiParameter("search", str, description="Частина назви препарату")
 
 
@@ -64,3 +65,42 @@ class MedicineViewSet(viewsets.ModelViewSet):
         medicine_id = instance.pk
         instance.delete()
         logger.info("Medicine deleted: medicine_id=%s user_id=%s", medicine_id, self.request.user.pk)
+
+
+@extend_schema_view(
+    list=extend_schema(parameters=[KIT_ID, MEDICINE_ID]),
+    create=extend_schema(parameters=[KIT_ID, MEDICINE_ID]),
+    retrieve=extend_schema(parameters=[KIT_ID, MEDICINE_ID]),
+    update=extend_schema(parameters=[KIT_ID, MEDICINE_ID]),
+    partial_update=extend_schema(parameters=[KIT_ID, MEDICINE_ID]),
+    destroy=extend_schema(parameters=[KIT_ID, MEDICINE_ID]),
+)
+class PackageViewSet(viewsets.ModelViewSet):
+    serializer_class = PackageSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_medicine(self):
+        user = self.request.user
+        kits = Kit.objects.filter(Q(owner=user) | Q(members=user)).distinct()
+        kit = get_object_or_404(kits, pk=self.kwargs["kit_pk"])
+        return get_object_or_404(Medicine.objects.select_related("kit"), kit=kit, pk=self.kwargs["medicine_pk"])
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Package.objects.none()
+        return Package.objects.filter(medicine=self.get_medicine()).order_by("expires_on", "id")
+
+    def perform_create(self, serializer):
+        package = serializer.save(medicine=self.get_medicine())
+        logger.info("Package created: package_id=%s user_id=%s", package.pk, self.request.user.pk)
+
+    def perform_update(self, serializer):
+        package = serializer.save()
+        logger.info("Package updated: package_id=%s user_id=%s", package.pk, self.request.user.pk)
+
+    def perform_destroy(self, instance):
+        if instance.medicine.kit.owner_id != self.request.user.id:
+            raise PermissionDenied("Видаляти упаковки може лише власник аптечки.")
+        package_id = instance.pk
+        instance.delete()
+        logger.info("Package deleted: package_id=%s user_id=%s", package_id, self.request.user.pk)
