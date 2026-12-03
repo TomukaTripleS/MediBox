@@ -9,31 +9,41 @@ from rest_framework.permissions import IsAuthenticated
 
 from kits.models import Kit
 
-from .models import Medicine
-from .serializers import MedicineSerializer
+from .models import Medicine, Package
+from .serializers import MedicineSerializer, PackageSerializer
 
 logger = logging.getLogger(__name__)
 
 KIT_ID = OpenApiParameter("kit_pk", int, OpenApiParameter.PATH)
 SEARCH = OpenApiParameter("search", str, description="Частина назви препарату")
+KIT_ONLY = extend_schema(parameters=[KIT_ID])
 
 
-@extend_schema_view(
-    list=extend_schema(parameters=[KIT_ID, SEARCH]),
-    create=extend_schema(parameters=[KIT_ID]),
-    retrieve=extend_schema(parameters=[KIT_ID]),
-    update=extend_schema(parameters=[KIT_ID]),
-    partial_update=extend_schema(parameters=[KIT_ID]),
-    destroy=extend_schema(parameters=[KIT_ID]),
-)
-class MedicineViewSet(viewsets.ModelViewSet):
-    serializer_class = MedicineSerializer
+class KitMixin:
     permission_classes = [IsAuthenticated]
 
     def get_kit(self):
         user = self.request.user
         kits = Kit.objects.filter(Q(owner=user) | Q(members=user)).distinct()
         return get_object_or_404(kits, pk=self.kwargs["kit_pk"])
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        if not getattr(self, "swagger_fake_view", False):
+            context["kit"] = self.get_kit()
+        return context
+
+    def check_owner(self, kit, message):
+        if kit.owner_id != self.request.user.id:
+            raise PermissionDenied(message)
+
+
+@extend_schema_view(
+    list=extend_schema(parameters=[KIT_ID, SEARCH]),
+    create=KIT_ONLY, retrieve=KIT_ONLY, update=KIT_ONLY, partial_update=KIT_ONLY, destroy=KIT_ONLY,
+)
+class MedicineViewSet(KitMixin, viewsets.ModelViewSet):
+    serializer_class = MedicineSerializer
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
@@ -44,12 +54,6 @@ class MedicineViewSet(viewsets.ModelViewSet):
             medicines = medicines.filter(search_name__contains=search.lower())
         return medicines
 
-    def get_serializer_context(self):
-        context = super().get_serializer_context()
-        if not getattr(self, "swagger_fake_view", False):
-            context["kit"] = self.get_kit()
-        return context
-
     def perform_create(self, serializer):
         medicine = serializer.save(kit=self.get_kit())
         logger.info("Medicine created: medicine_id=%s user_id=%s", medicine.pk, self.request.user.pk)
@@ -59,8 +63,33 @@ class MedicineViewSet(viewsets.ModelViewSet):
         logger.info("Medicine updated: medicine_id=%s user_id=%s", medicine.pk, self.request.user.pk)
 
     def perform_destroy(self, instance):
-        if instance.kit.owner_id != self.request.user.id:
-            raise PermissionDenied("Видаляти препарати може лише власник аптечки.")
+        self.check_owner(instance.kit, "Видаляти препарати може лише власник аптечки.")
         medicine_id = instance.pk
         instance.delete()
         logger.info("Medicine deleted: medicine_id=%s user_id=%s", medicine_id, self.request.user.pk)
+
+
+@extend_schema_view(
+    list=KIT_ONLY, create=KIT_ONLY, retrieve=KIT_ONLY, update=KIT_ONLY, partial_update=KIT_ONLY, destroy=KIT_ONLY,
+)
+class PackageViewSet(KitMixin, viewsets.ModelViewSet):
+    serializer_class = PackageSerializer
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Package.objects.none()
+        return Package.objects.filter(medicine__kit=self.get_kit())
+
+    def perform_create(self, serializer):
+        package = serializer.save()
+        logger.info("Package created: package_id=%s user_id=%s", package.pk, self.request.user.pk)
+
+    def perform_update(self, serializer):
+        package = serializer.save()
+        logger.info("Package updated: package_id=%s user_id=%s", package.pk, self.request.user.pk)
+
+    def perform_destroy(self, instance):
+        self.check_owner(instance.medicine.kit, "Видаляти упаковки може лише власник аптечки.")
+        package_id = instance.pk
+        instance.delete()
+        logger.info("Package deleted: package_id=%s user_id=%s", package_id, self.request.user.pk)

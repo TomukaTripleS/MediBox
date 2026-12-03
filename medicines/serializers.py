@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Medicine
+from .models import Medicine, Package
 
 
 class MedicineSerializer(serializers.ModelSerializer):
@@ -17,3 +17,14 @@ class MedicineSerializer(serializers.ModelSerializer):
         if same.exists():
             raise serializers.ValidationError("Такий препарат уже є в цій аптечці.")
         return attrs
+
+
+class PackageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Package
+        fields = ["id", "medicine", "quantity", "expires_on"]
+
+    def validate_medicine(self, medicine):
+        if medicine.kit_id != self.context["kit"].id:
+            raise serializers.ValidationError("Такого препарату немає в цій аптечці.")
+        return medicine
