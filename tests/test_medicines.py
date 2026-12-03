@@ -17,7 +17,7 @@ def medicine(kit):
 def test_create(auth_client, kit, role):
     response = auth_client(role).post(f"/api/kits/{kit.id}/medicines/", DATA, format="json")
     assert response.status_code == 201
-    assert response.data == {"id": response.data["id"], **DATA}
+    assert response.data == {"id": response.data["id"], "min_quantity": 0, **DATA}
     assert Medicine.objects.get().kit == kit
 
 
@@ -72,7 +72,7 @@ def test_search(auth_client, kit, medicine, search, names):
 def test_retrieve_and_update(auth_client, kit, medicine, role):
     client = auth_client(role)
     detail = f"/api/kits/{kit.id}/medicines/{medicine.id}/"
-    assert client.get(detail).data == {"id": medicine.id, **DATA}
+    assert client.get(detail).data == {"id": medicine.id, "min_quantity": 0, **DATA}
     assert client.put(detail, {**DATA, "name": "Ібупрофен"}, format="json").status_code == 200
     assert client.patch(detail, {"unit": "g"}, format="json").status_code == 200
     medicine.refresh_from_db()
