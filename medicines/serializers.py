@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Medicine, Package
+from .models import Medicine, Package, Usage
 
 
 class MedicineSerializer(serializers.ModelSerializer):
@@ -28,3 +28,21 @@ class PackageSerializer(serializers.ModelSerializer):
         if medicine.kit_id != self.context["kit"].id:
             raise serializers.ValidationError("Такого препарату немає в цій аптечці.")
         return medicine
+
+    def update(self, instance, validated_data):
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        instance.save(update_fields=list(validated_data))
+        return instance
+
+
+class UseSerializer(serializers.Serializer):
+    amount = serializers.IntegerField(min_value=1)
+
+
+class UsageSerializer(serializers.ModelSerializer):
+    medicine = serializers.CharField(source="package.medicine.name", read_only=True)
+
+    class Meta:
+        model = Usage
+        fields = ["id", "package", "medicine", "user", "amount", "created_at"]
