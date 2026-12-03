@@ -60,3 +60,44 @@ def test_cannot_create_or_delete(auth_client, notification):
     assert client.post("/api/notifications/", {"message": "Текст"}).status_code == 405
     assert client.delete("/api/notifications/").status_code == 405
     assert Notification.objects.count() == 1
+
+
+def test_mark_read(auth_client, notification):
+    client = auth_client("member")
+    url = f"/api/notifications/{notification.pk}/read/"
+    response = client.post(url, {"message": "Інший текст", "is_read": False}, format="json")
+    assert response.status_code == 200
+    assert response.data["is_read"] is True
+    notification.refresh_from_db()
+    assert notification.is_read
+    assert notification.message == "Малий залишок"
+    assert client.post(url).status_code == 200
+    assert Notification.objects.count() == 1
+
+
+def test_cannot_read_someone_elses_notification(auth_client, notification):
+    response = auth_client("owner").post(f"/api/notifications/{notification.pk}/read/")
+    assert response.status_code == 404
+    notification.refresh_from_db()
+    assert not notification.is_read
+
+
+def test_read_requires_token(client, notification):
+    response = client.post(f"/api/notifications/{notification.pk}/read/")
+    assert response.status_code == 401
+    notification.refresh_from_db()
+    assert not notification.is_read
+
+
+def test_missing_notification(auth_client, notification):
+    response = auth_client("member").post(f"/api/notifications/{notification.pk + 1}/read/")
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("method", ["put", "patch", "delete"])
+def test_no_edit_or_delete_endpoint(auth_client, notification, method):
+    client = auth_client("member")
+    response = getattr(client, method)(f"/api/notifications/{notification.pk}/read/")
+    assert response.status_code == 405
+    notification.refresh_from_db()
+    assert not notification.is_read
