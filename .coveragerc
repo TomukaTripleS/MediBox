@@ -1,5 +1,5 @@
 [run]
-source = config, kits
+source = config, accounts, kits
 omit =
     */migrations/*
     config/wsgi.py
