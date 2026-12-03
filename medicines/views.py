@@ -1,5 +1,6 @@
 import logging
 
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
@@ -8,6 +9,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 
 from kits.models import Kit
+from operations.services import log_operation
 
 from .models import Medicine, Package
 from .serializers import MedicineSerializer, PackageSerializer
@@ -91,16 +93,31 @@ class PackageViewSet(viewsets.ModelViewSet):
         return Package.objects.filter(medicine=self.get_medicine()).order_by("expires_on", "id")
 
     def perform_create(self, serializer):
-        package = serializer.save(medicine=self.get_medicine())
+        medicine = self.get_medicine()
+        with transaction.atomic():
+            package = serializer.save(medicine=medicine)
+            log_operation(medicine.kit, self.request.user, "add", package=package, delta=package.quantity)
         logger.info("Package created: package_id=%s user_id=%s", package.pk, self.request.user.pk)
 
     def perform_update(self, serializer):
-        package = serializer.save()
+        old_quantity = serializer.instance.quantity
+        with transaction.atomic():
+            package = serializer.save()
+            log_operation(
+                package.medicine.kit, self.request.user, "edit",
+                package=package, delta=package.quantity - old_quantity,
+            )
         logger.info("Package updated: package_id=%s user_id=%s", package.pk, self.request.user.pk)
 
     def perform_destroy(self, instance):
-        if instance.medicine.kit.owner_id != self.request.user.id:
+        medicine = instance.medicine
+        if medicine.kit.owner_id != self.request.user.id:
             raise PermissionDenied("Видаляти упаковки може лише власник аптечки.")
         package_id = instance.pk
-        instance.delete()
+        with transaction.atomic():
+            log_operation(
+                medicine.kit, self.request.user, "delete", medicine=medicine,
+                delta=-instance.quantity, comment=f"Упаковка з терміном придатності до {instance.expires_on}",
+            )
+            instance.delete()
         logger.info("Package deleted: package_id=%s user_id=%s", package_id, self.request.user.pk)
