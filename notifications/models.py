@@ -6,6 +6,7 @@ class Notification(models.Model):
     class Kind(models.TextChoices):
         EXPIRING = "expiring", "Термін придатності спливає"
         EXPIRED = "expired", "Термін придатності минув"
+        LOW_STOCK = "low_stock", "Малий залишок"
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications",
@@ -15,7 +16,7 @@ class Notification(models.Model):
         "medicines.Medicine", on_delete=models.CASCADE, related_name="notifications",
     )
     package = models.ForeignKey(
-        "medicines.Package", on_delete=models.CASCADE, related_name="notifications",
+        "medicines.Package", on_delete=models.CASCADE, null=True, blank=True, related_name="notifications",
     )
     kind = models.CharField(max_length=10, choices=Kind.choices)
     event_key = models.CharField(max_length=50)
@@ -29,5 +30,10 @@ class Notification(models.Model):
             models.UniqueConstraint(
                 fields=["recipient", "package", "kind", "event_key"],
                 name="unique_package_notification",
+            ),
+            models.UniqueConstraint(
+                fields=["recipient", "medicine", "kind", "event_key"],
+                condition=models.Q(package__isnull=True),
+                name="unique_medicine_notification",
             ),
         ]
