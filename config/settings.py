@@ -21,7 +21,17 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "rest_framework",
     "drf_spectacular",
+    "accounts",
     "kits",
+    "medicines",
+    "operations",
+    "notifications",
+]
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
 ROOT_URLCONF = "config.urls"
@@ -68,6 +78,8 @@ LOGGING = {
         },
     },
     "loggers": {
+        "accounts": {"handlers": ["console", "file"], "level": "INFO"},
         "kits": {"handlers": ["console", "file"], "level": "INFO"},
+        "medicines": {"handlers": ["console", "file"], "level": "INFO"},
     },
 }
