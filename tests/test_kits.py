@@ -21,17 +21,24 @@ def test_list_and_retrieve_only_accessible_kits(auth_client, users, kit, role):
 def test_create_assigns_current_user_as_owner(auth_client, users):
     response = auth_client("owner").post("/api/kits/", {
         "name": "Сімейна", "owner": users["outsider"].id,
-        "members": [users["member"].id],
     }, format="json")
     assert response.status_code == 201
     kit = Kit.objects.get(pk=response.data["id"])
     assert kit.owner == users["owner"]
     assert kit.name == "Сімейна"
-    assert list(kit.members.all()) == [users["member"]]
 
 
-def test_create_without_members(auth_client):
-    response = auth_client("member").post("/api/kits/", {"name": "Моя"}, format="json")
+def test_create_with_members_is_rejected(auth_client, users):
+    data = {"name": "Нова", "members": [users["member"].id]}
+    response = auth_client("owner").post("/api/kits/", data, format="json")
+    assert response.status_code == 400
+    assert response.data["members"] == ["Нових учасників додають через запрошення."]
+    assert Kit.objects.count() == 0
+
+
+@pytest.mark.parametrize("data", [{"name": "Моя"}, {"name": "Моя", "members": []}])
+def test_create_without_members(auth_client, data):
+    response = auth_client("member").post("/api/kits/", data, format="json")
     assert response.status_code == 201
     assert response.data["members"] == []
 
@@ -62,15 +69,18 @@ def test_owner_and_member_can_rename(auth_client, users, kit, role, method):
     assert list(kit.members.all()) == [users["member"]]
 
 
-def test_owner_can_replace_members(auth_client, users, kit):
-    client = auth_client("owner")
-    response = client.patch(f"/api/kits/{kit.id}/", {"members": [users["outsider"].id]}, format="json")
+def test_owner_can_remove_members(auth_client, kit):
+    response = auth_client("owner").patch(f"/api/kits/{kit.id}/", {"members": []}, format="json")
     assert response.status_code == 200
-    assert list(kit.members.all()) == [users["outsider"]]
-    assert auth_client("member").get(f"/api/kits/{kit.id}/").status_code == 404
-    assert auth_client("outsider").get(f"/api/kits/{kit.id}/").status_code == 200
-    assert client.patch(f"/api/kits/{kit.id}/", {"members": []}, format="json").status_code == 200
     assert kit.members.count() == 0
+    assert auth_client("member").get(f"/api/kits/{kit.id}/").status_code == 404
+
+
+def test_owner_cannot_add_members_directly(auth_client, users, kit):
+    data = {"members": [users["member"].id, users["outsider"].id]}
+    response = auth_client("owner").patch(f"/api/kits/{kit.id}/", data, format="json")
+    assert response.status_code == 400
+    assert list(kit.members.all()) == [users["member"]]
 
 
 @pytest.mark.parametrize("method", ["put", "patch"])
