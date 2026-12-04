@@ -1,5 +1,5 @@
 [run]
-source = config, kits, medicines, notifications
+source = config, kits, medicines, operations, notifications
 omit =
     */migrations/*
     config/wsgi.py

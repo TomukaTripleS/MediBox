@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "kits",
     "medicines",
+    "operations",
     "notifications",
 ]
 MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
