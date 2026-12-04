@@ -4,12 +4,17 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from kits.views import KitViewSet
-from medicines.views import MedicineViewSet
+from medicines.views import MedicineViewSet, PackageViewSet
 from operations.views import OperationListView
 
 router = DefaultRouter()
 router.register("kits", KitViewSet, basename="kit")
 router.register(r"kits/(?P<kit_pk>\d+)/medicines", MedicineViewSet, basename="kit-medicine")
+router.register(
+    r"kits/(?P<kit_pk>\d+)/medicines/(?P<medicine_pk>\d+)/packages",
+    PackageViewSet,
+    basename="medicine-package",
+)
 
 urlpatterns = [
     path("api/kits/<int:kit_id>/operations/", OperationListView.as_view(), name="kit-operations"),
