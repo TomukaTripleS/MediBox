@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "kits",
     "medicines",
+    "operations",
 ]
 MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
 ROOT_URLCONF = "config.urls"
