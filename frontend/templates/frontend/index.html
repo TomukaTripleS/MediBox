@@ -1,0 +1,42 @@
+{% load static %}
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MediBox — історія та сповіщення</title>
+  <link rel="stylesheet" href="{% static 'frontend/style.css' %}">
+  <script src="{% static 'frontend/app.js' %}" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">MediBox<span>Сімейна аптечка</span></a>
+    <div id="account" hidden><span id="username"></span><button id="logout" class="secondary">Вийти</button></div>
+  </header>
+  <main>
+    <section id="login-panel" class="login card">
+      <p class="eyebrow">ВАША ДОМАШНЯ АПТЕЧКА</p>
+      <h1>Увійдіть у MediBox</h1>
+      <p class="muted">Переглядайте історію змін та нагадування про ліки.</p>
+      <form id="login-form">
+        <label for="login">Ім’я користувача</label>
+        <input id="login" name="username" autocomplete="username" required>
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit" id="login-button">Увійти</button>
+      </form>
+      <p id="login-error" class="error" role="alert"></p>
+    </section>
+    <section id="workspace" hidden>
+      <div class="intro"><div><p class="eyebrow">ОГЛЯД АПТЕЧКИ</p><h1>Історія та сповіщення</h1><p class="muted">Зміни у запасах і нагадування, які потребують уваги.</p></div><button id="refresh" class="secondary">Оновити</button></div>
+      <nav aria-label="Розділи"><button id="history-tab" aria-pressed="true">Історія операцій</button><button id="notifications-tab" aria-pressed="false">Сповіщення</button></nav>
+      <div id="history-controls" class="controls"><label for="kit">Аптечка</label><select id="kit"><option value="">Завантаження…</option></select></div>
+      <p id="status" class="muted" role="status" aria-live="polite"></p>
+      <p id="error" class="error" role="alert"></p>
+      <section id="content" aria-label="Результати"></section>
+      <div id="pagination" class="pagination" hidden><button id="previous" class="secondary">Попередня</button><span id="page-label"></span><button id="next" class="secondary">Наступна</button></div>
+    </section>
+  </main>
+  <footer>MediBox · Історія операцій та особисті сповіщення</footer>
+</body>
+</html>

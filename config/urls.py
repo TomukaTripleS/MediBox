@@ -2,6 +2,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from django.views.generic import TemplateView
 
 from accounts.views import RegisterView
 from kits.views import InvitationViewSet, KitViewSet
@@ -21,6 +22,7 @@ router.register(
 )
 
 urlpatterns = [
+    path("", TemplateView.as_view(template_name="frontend/index.html"), name="home"),
     path("api/auth/register/", RegisterView.as_view(), name="register"),
     path("api/kits/<int:kit_id>/operations/", OperationListView.as_view(), name="kit-operations"),
     path(
