@@ -23,6 +23,9 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "accounts",
     "kits",
+    "medicines",
+    "operations",
+    "notifications",
 ]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -77,5 +80,6 @@ LOGGING = {
     "loggers": {
         "accounts": {"handlers": ["console", "file"], "level": "INFO"},
         "kits": {"handlers": ["console", "file"], "level": "INFO"},
+        "medicines": {"handlers": ["console", "file"], "level": "INFO"},
     },
 }
