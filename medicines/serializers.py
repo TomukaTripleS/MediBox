@@ -6,7 +6,7 @@ from .models import Medicine, Package
 class MedicineSerializer(serializers.ModelSerializer):
     class Meta:
         model = Medicine
-        fields = ["id", "name", "form", "unit"]
+        fields = ["id", "name", "form", "unit", "min_quantity"]
 
     def validate(self, attrs):
         name = attrs.get("name", getattr(self.instance, "name", ""))
