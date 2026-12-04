@@ -28,3 +28,21 @@ class PackageSerializer(serializers.ModelSerializer):
         if self.instance is None and value < 1:
             raise serializers.ValidationError("Кількість у новій упаковці має бути не менше 1.")
         return value
+
+
+class UsageRequestSerializer(serializers.Serializer):
+    amount = serializers.IntegerField(min_value=1)
+    comment = serializers.CharField(max_length=255, allow_blank=True, default="")
+
+
+class UsedPackageSerializer(serializers.Serializer):
+    package = serializers.IntegerField()
+    amount = serializers.IntegerField()
+    expires_on = serializers.DateField()
+
+
+class UsageResponseSerializer(serializers.Serializer):
+    medicine = serializers.IntegerField()
+    amount = serializers.IntegerField()
+    remaining = serializers.IntegerField()
+    used = UsedPackageSerializer(many=True)

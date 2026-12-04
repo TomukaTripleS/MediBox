@@ -1,18 +1,26 @@
 import logging
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
-from rest_framework import viewsets
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view
+from rest_framework import status, viewsets
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from kits.models import Kit
 from operations.services import log_operation
 
 from .models import Medicine, Package
-from .serializers import MedicineSerializer, PackageSerializer
+from .serializers import (
+    MedicineSerializer,
+    PackageSerializer,
+    UsageRequestSerializer,
+    UsageResponseSerializer,
+)
+from .services import InsufficientStock, StockChanged, register_usage, usable_packages
 
 logger = logging.getLogger(__name__)
 
@@ -121,3 +129,57 @@ class PackageViewSet(viewsets.ModelViewSet):
             )
             instance.delete()
         logger.info("Package deleted: package_id=%s user_id=%s", package_id, self.request.user.pk)
+
+
+class MedicineUsageView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_medicine(self):
+        user = self.request.user
+        kits = Kit.objects.filter(Q(owner=user) | Q(members=user)).distinct()
+        kit = get_object_or_404(kits, pk=self.kwargs["kit_pk"])
+        return get_object_or_404(Medicine.objects.select_related("kit"), kit=kit, pk=self.kwargs["medicine_pk"])
+
+    @extend_schema(
+        parameters=[KIT_ID, MEDICINE_ID],
+        request=UsageRequestSerializer,
+        responses={
+            200: UsageResponseSerializer,
+            400: OpenApiResponse(description="Невалідні дані або недостатньо залишку"),
+            404: OpenApiResponse(description="Аптечку або препарат не знайдено"),
+            409: OpenApiResponse(description="Залишок змінився, спробуйте ще раз"),
+        },
+    )
+    def post(self, request, kit_pk, medicine_pk):
+        medicine = self.get_medicine()
+        serializer = UsageRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        amount = serializer.validated_data["amount"]
+        try:
+            used = register_usage(medicine, request.user, amount, serializer.validated_data["comment"])
+        except InsufficientStock as error:
+            logger.warning("Usage rejected: medicine_id=%s user_id=%s status=400", medicine.pk, request.user.pk)
+            return Response(
+                {"detail": "Недостатньо залишку.", "available": error.available},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except StockChanged:
+            logger.warning("Usage rejected: medicine_id=%s user_id=%s status=409", medicine.pk, request.user.pk)
+            return Response(
+                {"detail": "Залишок змінився, спробуйте ще раз."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        remaining = usable_packages(medicine).aggregate(total=Sum("quantity"))["total"] or 0
+        logger.info(
+            "Medicine used: medicine_id=%s amount=%s user_id=%s", medicine.pk, amount, request.user.pk,
+        )
+        data = {
+            "medicine": medicine.pk,
+            "amount": amount,
+            "remaining": remaining,
+            "used": [
+                {"package": package.pk, "amount": take, "expires_on": package.expires_on}
+                for package, take in used
+            ],
+        }
+        return Response(UsageResponseSerializer(data).data)
