@@ -23,6 +23,7 @@ class Medicine(models.Model):
     search_name = models.CharField(max_length=150, editable=False)
     form = models.CharField(max_length=20, choices=FORMS)
     unit = models.CharField(max_length=10, choices=UNITS)
+    min_quantity = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ["search_name", "id"]
