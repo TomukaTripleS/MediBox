@@ -4,7 +4,7 @@ from notifications.services import run_checks
 
 
 class Command(BaseCommand):
-    help = "Створити сповіщення про терміни придатності без дублів."
+    help = "Створити сповіщення про терміни придатності та малий залишок без дублів."
 
     def handle(self, *args, **options):
         count = run_checks()
