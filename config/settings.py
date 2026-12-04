@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "kits",
     "medicines",
     "operations",
+    "notifications",
 ]
 MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
 ROOT_URLCONF = "config.urls"
