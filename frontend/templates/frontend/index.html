@@ -38,41 +38,53 @@
         <div class="intro">
           <div id="history-controls" class="controls"><label for="kit">Аптечка</label><select id="kit"><option value="">Завантаження…</option></select></div>
           <h1 id="page-title">Аптечка</h1>
+          <button id="add-medicine" type="button" hidden>+ Додати ліки</button>
           <button id="refresh" class="ghost">Оновити</button>
         </div>
         <p id="status" class="muted" role="status" aria-live="polite"></p>
         <p id="error" class="error" role="alert"></p>
+        <section id="assistant" class="assistant" hidden aria-labelledby="assistant-title"><form id="assistant-form">
+          <h2 id="assistant-title">Порадник</h2>
+          <div class="muted">Опишіть, що турбує. Порадник підкаже, що з вашої аптечки може допомогти. Це не заміна лікаря.</div>
+          <div class="chips"><button type="button">Болить голова</button><button type="button">Температура</button><button type="button">Нежить</button><button type="button">Болить горло</button></div>
+          <label for="assistant-symptoms">Що турбує</label><textarea id="assistant-symptoms" rows="2" maxlength="500" placeholder="Наприклад: болить горло і трохи підвищена температура" required></textarea>
+          <div class="assistant-send"><label class="check"><input id="assistant-child" type="checkbox"> Для дитини</label><button type="submit">Отримати пораду</button></div>
+          <div id="assistant-result" class="advice" aria-live="polite"></div></form></section>
         <section id="content" aria-label="Результати"></section>
         <section id="kit-panel" class="actions" aria-label="Дії з аптечкою">
-          <details open><summary>Списати</summary><form id="use-form">
-            <label for="use-medicine">Препарат</label><select id="use-medicine" required></select>
-            <label for="use-amount">Кількість</label><input id="use-amount" type="number" min="1" required>
-            <label for="use-comment">Коментар</label><input id="use-comment" maxlength="255">
-            <button type="submit">Списати</button></form></details>
-          <details><summary>Порадник</summary><form id="assistant-form">
-            <div class="muted">Підкаже, що з вашої аптечки може допомогти. Це не призначення лікаря.</div>
-            <label for="assistant-symptoms">Що турбує</label><textarea id="assistant-symptoms" rows="3" maxlength="500" required></textarea>
-            <label class="check"><input id="assistant-child" type="checkbox"> Для дитини</label>
-            <button type="submit">Отримати пораду</button>
-            <div id="assistant-result" class="advice" aria-live="polite"></div></form></details>
-          <details><summary>Додати упаковку</summary><form id="package-form">
-            <label for="package-medicine">Препарат</label><select id="package-medicine" required></select>
-            <label for="package-quantity">Кількість</label><input id="package-quantity" type="number" min="1" required>
-            <label for="package-expires">Придатний до</label><input id="package-expires" type="date" required>
-            <button type="submit">Додати упаковку</button></form></details>
-          <details><summary>Новий препарат</summary><form id="medicine-form">
-            <label for="medicine-name">Назва</label><input id="medicine-name" required maxlength="150">
-            <label for="medicine-type">Форма</label><select id="medicine-type"><option value="tablet">Таблетки</option><option value="capsule">Капсули</option><option value="syrup">Сироп</option><option value="drops">Краплі</option><option value="ointment">Мазь</option><option value="spray">Спрей</option><option value="injection">Ін’єкції</option><option value="powder">Порошок</option><option value="other">Інше</option></select>
-            <label for="medicine-unit">Одиниця</label><select id="medicine-unit"><option value="pcs">шт</option><option value="ml">мл</option><option value="g">г</option></select>
-            <label for="medicine-min">Нагадати, коли залишиться менше</label><input id="medicine-min" type="number" min="0" value="0" required>
-            <button type="submit">Додати препарат</button></form></details>
-          <details class="split"><summary>Запросити в аптечку</summary><form id="invite-form">
+          <details><summary>Запросити в аптечку</summary><form id="invite-form">
             <label for="invite-username">ID або ім’я користувача</label><input id="invite-username" required>
             <button type="submit">Надіслати запрошення</button></form></details>
           <details><summary>Нова аптечка</summary><form id="kit-form">
             <label for="kit-name">Назва</label><input id="kit-name" required maxlength="150">
             <button type="submit">Створити аптечку</button></form></details>
         </section>
+        <dialog id="use-dialog" aria-labelledby="use-title"><form id="use-form">
+          <h2 id="use-title">Взяти ліки</h2>
+          <label for="use-medicine">Що взяли</label><select id="use-medicine" required></select>
+          <label for="use-amount">Скільки</label><input id="use-amount" type="number" min="1" value="1" required>
+          <label for="use-comment">Для кого або навіщо (необов’язково)</label><input id="use-comment" maxlength="255">
+          <div class="dialog-actions"><button type="button" class="ghost">Скасувати</button><button type="submit">Взяти</button></div></form></dialog>
+        <dialog id="package-dialog" aria-labelledby="package-title"><form id="package-form">
+          <h2 id="package-title">Додати упаковку</h2>
+          <label for="package-medicine">До яких ліків</label><select id="package-medicine" required></select>
+          <label for="package-quantity">Скільки в упаковці</label><input id="package-quantity" type="number" min="1" required>
+          <label for="package-expires">Придатна до</label><input id="package-expires" type="date" required>
+          <div class="dialog-actions"><button type="button" class="ghost">Скасувати</button><button type="submit">Додати упаковку</button></div></form></dialog>
+        <dialog id="medicine-dialog" aria-labelledby="medicine-title"><form id="medicine-form">
+          <h2 id="medicine-title">Додати ліки</h2>
+          <label for="medicine-name">Назва</label><input id="medicine-name" required maxlength="150" placeholder="Наприклад: Парацетамол">
+          <div class="pair">
+            <div><label for="medicine-type">Форма</label><select id="medicine-type"><option value="tablet">Таблетки</option><option value="capsule">Капсули</option><option value="syrup">Сироп</option><option value="drops">Краплі</option><option value="ointment">Мазь</option><option value="spray">Спрей</option><option value="injection">Ін’єкції</option><option value="powder">Порошок</option><option value="other">Інше</option></select></div>
+            <div><label for="medicine-unit">Рахувати в</label><select id="medicine-unit"><option value="pcs">шт</option><option value="ml">мл</option><option value="g">г</option></select></div>
+          </div>
+          <div class="pair">
+            <div><label for="medicine-quantity">Скільки є</label><input id="medicine-quantity" type="number" min="1" required></div>
+            <div><label for="medicine-expires">Придатні до</label><input id="medicine-expires" type="date" required></div>
+          </div>
+          <label for="medicine-min">Нагадати, коли залишиться менше</label><input id="medicine-min" type="number" min="0" value="0" required>
+          <div class="muted">0 означає без нагадувань.</div>
+          <div class="dialog-actions"><button type="button" class="ghost">Скасувати</button><button type="submit">Додати ліки</button></div></form></dialog>
         <div id="pagination" class="pagination" hidden><button id="previous" class="ghost">Попередня</button><span id="page-label"></span><button id="next" class="ghost">Наступна</button></div>
       </div>
     </section>

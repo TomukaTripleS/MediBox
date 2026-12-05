@@ -24,8 +24,9 @@ function logout(message = '') {
   $('login-panel').hidden = false;
   $('password').value = '';
   $('content').replaceChildren();
-  for (const form of $('kit-panel').querySelectorAll('form')) form.reset();
-  for (const text of $('kit-panel').querySelectorAll('p')) text.textContent = '';
+  for (const dialog of $('workspace').querySelectorAll('dialog')) dialog.close();
+  for (const form of $('workspace').querySelectorAll('form')) form.reset();
+  for (const text of $('workspace').querySelectorAll('form p')) text.textContent = '';
   fillMedicines([]);
   $('assistant-result').replaceChildren();
   $('login-error').textContent = message;
@@ -52,7 +53,7 @@ async function api(url, options = {}, retry = true) {
   }
   if (!response.ok) {
     const details = [400, 403, 409, 503].includes(response.status) ? errorText(await response.json().catch(() => null)) : '';
-    const fallback = {404: 'Запис не знайдено або доступ втрачено.', 429: 'Забагато запитів, спробуйте пізніше.'}[response.status];
+    const fallback = {404: 'Запис не знайдено або доступ втрачено.', 429: 'Порадник приймає до 10 запитів на годину. Спробуйте пізніше.'}[response.status];
     throw new Error(details || fallback || 'Не вдалося виконати запит. Спробуйте ще раз.');
   }
   return response.json();
@@ -121,10 +122,18 @@ const optionText = (select, value) => [...$(select).options].find(option => opti
 
 const day = iso => iso.split('-').reverse().join('.');
 
+function openDialog(id, medicine) {
+  const select = $(id).querySelector('select');
+  if (medicine) select.value = medicine.id;
+  $(id).showModal();
+  $(id).querySelector(medicine ? 'input' : 'input, select').focus();
+}
+
 function stockCell(left, medicine) {
-  const cell = node('div', undefined, left < medicine.min_quantity ? 'low' : '');
+  const low = !left || left < medicine.min_quantity;
+  const cell = node('div', undefined, low ? 'low' : '');
   cell.append(node('span', `${left} ${optionText('medicine-unit', medicine.unit)}`, 'amount'));
-  if (left < medicine.min_quantity) cell.append(node('span', 'мало', 'badge low'));
+  if (low) cell.append(node('span', left ? 'мало' : 'закінчились', 'badge low'));
   if (medicine.min_quantity) {
     const scale = Math.max(left, medicine.min_quantity * 2);
     const gauge = node('div', undefined, 'gauge');
@@ -151,18 +160,34 @@ function expiryCell(usable, all) {
 function renderMedicines(medicines, packages) {
   const list = node('div', undefined, 'stock');
   const head = node('div', undefined, 'stock-row head');
-  for (const title of ['Препарат', 'Залишок', 'Найближчий термін']) head.append(node('span', title));
+  for (const title of ['Ліки', 'Залишок', 'Найближчий термін', '']) head.append(node('span', title));
   list.append(head);
+  const buy = [];
+  const expired = [];
   medicines.forEach((medicine, index) => {
     const usable = packages[index].filter(item => item.expires_on >= today() && item.quantity > 0);
     const left = usable.reduce((sum, item) => sum + item.quantity, 0);
     const row = node('div', undefined, 'stock-row');
     const name = node('div', medicine.name, 'name');
     name.append(node('span', optionText('medicine-type', medicine.form), 'sub'));
-    row.append(name, stockCell(left, medicine), expiryCell(usable, packages[index]));
+    const buttons = node('div', undefined, 'row-actions');
+    const take = node('button', 'Взяти');
+    take.disabled = !left;
+    take.setAttribute('aria-label', `Взяти ${medicine.name}`);
+    take.addEventListener('click', () => openDialog('use-dialog', medicine));
+    const add = node('button', '+ упаковка', 'ghost');
+    add.setAttribute('aria-label', `Додати упаковку ${medicine.name}`);
+    add.addEventListener('click', () => openDialog('package-dialog', medicine));
+    buttons.append(take, add);
+    row.append(name, stockCell(left, medicine), expiryCell(usable, packages[index]), buttons);
     list.append(row);
+    if (!left || left < medicine.min_quantity) buy.push(medicine.name);
+    if (packages[index].some(item => item.quantity > 0 && item.expires_on < today())) expired.push(medicine.name);
   });
-  return list;
+  const hints = [];
+  if (buy.length) hints.push(node('p', `Варто докупити: ${buy.join(', ')}.`, 'hint'));
+  if (expired.length) hints.push(node('p', `Є прострочені упаковки: ${expired.join(', ')}. Не приймайте їх.`, 'hint expired'));
+  return [...hints, list];
 }
 
 function renderInvitation(invitation) {
@@ -203,19 +228,25 @@ async function renderKit(current) {
   const invitations = (await api('/api/invitations/')).filter(item => item.status === 'pending');
   if (current !== requestNumber) return;
   invitations.forEach(item => $('content').append(renderInvitation(item)));
-  $('package-expires').min = today();
+  $('package-expires').min = $('medicine-expires').min = today();
   const medicines = kit ? await api(`/api/kits/${kit}/medicines/`) : [];
   const packages = await Promise.all(medicines.map(medicine => api(`/api/kits/${kit}/medicines/${medicine.id}/packages/`)));
   if (current !== requestNumber) return;
   $('status').textContent = '';
   fillMedicines(medicines);
-  if (!kit) $('content').append(node('div', 'У вас ще немає аптечки. Створіть її через «Нова аптечка» або прийміть запрошення.', 'empty'));
-  else if (!medicines.length) $('content').append(node('div', 'Препаратів поки немає. Додайте перший через «Новий препарат».', 'empty'));
-  else $('content').append(renderMedicines(medicines, packages));
+  if (!kit) $('content').append(node('div', 'У вас ще немає аптечки. Створіть її в розділі «Нова аптечка» або попросіть близьких запросити вас.', 'empty'));
+  else if (!medicines.length) {
+    const empty = node('div', 'Тут поки порожньо. Додайте перші ліки: назву, скільки є і до якого числа вони придатні.', 'empty');
+    const start = node('button', '+ Додати ліки');
+    start.addEventListener('click', () => openDialog('medicine-dialog'));
+    empty.append(start);
+    $('content').append(empty);
+  } else $('content').append(...renderMedicines(medicines, packages));
 }
 
 async function load() {
   const current = ++requestNumber;
+  $('assistant').hidden = $('add-medicine').hidden = tab !== 'kit' || !$('kit').value;
   if ($('assistant-result').dataset.kit !== $('kit').value) $('assistant-result').replaceChildren();
   $('error').textContent = '';
   $('status').textContent = 'Завантаження…';
@@ -258,6 +289,7 @@ async function openWorkspace() {
   const userId = JSON.parse(atob(tokens.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).user_id;
   $('username').textContent = tokens.username;
   $('user-id').textContent = `ID ${userId}`;
+  $('user-id').title = 'Назвіть цей номер власнику аптечки, щоб він вас запросив.';
   $('error').textContent = '';
   $('kit').replaceChildren(node('option', 'Завантаження…'));
   $('kit').firstChild.value = '';
@@ -290,22 +322,37 @@ function onSubmit(id, send) {
   const form = $(id);
   const message = node('p', '', 'error');
   message.setAttribute('role', 'status');
-  form.append(message);
+  const dialog = form.closest('dialog');
+  if (dialog) form.querySelector('.dialog-actions').before(message);
+  else form.append(message);
+  dialog?.addEventListener('close', () => { form.reset(); message.textContent = ''; });
+  dialog?.addEventListener('cancel', event => { if (form.dataset.busy) event.preventDefault(); });
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const button = form.querySelector('button');
+    const button = form.querySelector('[type=submit]');
+    const cancel = form.querySelector('.dialog-actions .ghost');
     button.disabled = true;
+    if (cancel) cancel.disabled = true;
+    form.dataset.busy = '1';
     message.textContent = '';
     try {
       const done = await send();
       form.reset();
+      dialog?.close();
       await load();
-      message.className = 'muted';
-      message.textContent = done;
+      if (dialog) $('status').textContent = done;
+      else {
+        message.className = 'muted';
+        message.textContent = done;
+      }
     } catch (error) {
       message.className = 'error';
       message.textContent = error.message;
-    } finally { button.disabled = false; }
+    } finally {
+      button.disabled = false;
+      if (cancel) cancel.disabled = false;
+      delete form.dataset.busy;
+    }
   });
 }
 
@@ -320,12 +367,23 @@ onSubmit('invite-form', async () => {
   return 'Запрошення надіслано.';
 });
 onSubmit('medicine-form', async () => {
-  await post(`/api/kits/${kitId()}/medicines/`, {
-    name: $('medicine-name').value, form: $('medicine-type').value,
+  const kit = kitId();
+  const pack = {quantity: Number($('medicine-quantity').value), expires_on: $('medicine-expires').value};
+  const medicine = await post(`/api/kits/${kit}/medicines/`, {
+    name: $('medicine-name').value.trim(), form: $('medicine-type').value,
     unit: $('medicine-unit').value, min_quantity: Number($('medicine-min').value),
   });
-  return 'Препарат додано.';
+  try {
+    await post(`/api/kits/${kit}/medicines/${medicine.id}/packages/`, pack);
+  } catch {
+    return `${medicine.name}: ліки додано, а упаковку ні. Додайте її кнопкою «+ упаковка».`;
+  }
+  return `${medicine.name}: ліки додано.`;
 });
+const units = {syrup: 'ml', drops: 'ml', spray: 'ml', injection: 'ml', ointment: 'g', powder: 'g'};
+$('medicine-type').addEventListener('change', () => { $('medicine-unit').value = units[$('medicine-type').value] || 'pcs'; });
+$('add-medicine').addEventListener('click', () => openDialog('medicine-dialog'));
+for (const cancel of document.querySelectorAll('dialog .ghost')) cancel.addEventListener('click', () => cancel.closest('dialog').close());
 onSubmit('package-form', async () => {
   await post(`/api/kits/${kitId()}/medicines/${$('package-medicine').value}/packages/`, {
     quantity: Number($('package-quantity').value), expires_on: $('package-expires').value,
@@ -337,7 +395,7 @@ onSubmit('use-form', async () => {
   const result = await post(`/api/kits/${kitId()}/medicines/${$('use-medicine').value}/use/`, {
     amount: Number($('use-amount').value), comment: $('use-comment').value,
   });
-  return `${name}: списано ${result.amount}, залишилось ${result.remaining}.`;
+  return `${name}: взято ${result.amount}, залишилось ${result.remaining}.`;
 });
 
 $('register-button').addEventListener('click', async () => {
@@ -400,24 +458,33 @@ function adviceNodes(advice) {
   return items;
 }
 
+for (const chip of document.querySelectorAll('.chips button')) {
+  chip.addEventListener('click', () => { $('assistant-symptoms').value = chip.textContent; $('assistant-symptoms').focus(); });
+}
+
 $('assistant-form').addEventListener('submit', async event => {
   event.preventDefault();
-  const button = $('assistant-form').querySelector('button');
+  const button = $('assistant-form').querySelector('[type=submit]');
   const result = $('assistant-result');
   const kit = $('kit').value;
   const session = tokens;
   const show = (...items) => { if (kit === $('kit').value && session === tokens) result.replaceChildren(...items); };
   button.disabled = true;
+  button.textContent = 'Шукаю пораду…';
   result.dataset.kit = kit;
-  show(node('p', 'Добираю ліки з аптечки…', 'muted'));
+  show(node('p', 'Добираю ліки з аптечки. Це може зайняти до 30 секунд.', 'muted'));
   try {
     const advice = await post(`/api/kits/${kitId()}/assistant/`, {
       symptoms: $('assistant-symptoms').value, for_child: $('assistant-child').checked,
     });
     show(...adviceNodes(advice));
+    result.scrollIntoView({behavior: 'smooth', block: 'nearest'});
   } catch (error) {
     show(node('p', error.message, 'error'));
-  } finally { button.disabled = false; }
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Отримати пораду';
+  }
 });
 $('refresh').addEventListener('click', () => loadKits($('kit').value).then(load, load));
 $('previous').addEventListener('click', () => { if (previous) { page--; load(); } });

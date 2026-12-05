@@ -143,7 +143,7 @@ nav button[aria-pressed=true] { background: var(--surface); color: var(--ink); b
 .stock { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .stock-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(150px, 1fr) minmax(0, .9fr);
+  grid-template-columns: minmax(0, 1.3fr) minmax(130px, 1fr) minmax(0, .9fr) 124px;
   gap: 16px;
   align-items: center;
   padding: 16px 20px;
@@ -166,12 +166,31 @@ nav button[aria-pressed=true] { background: var(--surface); color: var(--ink); b
 
 .actions { display: grid; gap: 8px; }
 .actions details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-.actions details.split { margin-top: 16px; }
 .actions summary { padding: 12px 16px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
 .actions summary::after { content: "+"; color: var(--muted); }
 .actions details[open] summary::after { content: "−"; }
 .actions form { padding: 0 16px 16px; }
 
+.row-actions { display: grid; gap: 6px; }
+.row-actions button { min-height: 40px; padding: 6px 10px; font-size: 14px; }
+.hint { margin-bottom: 8px; padding: 12px 16px; border-radius: 12px; background: var(--amber-soft); color: var(--amber); font-weight: 500; }
+.hint.expired { background: var(--red-soft); color: var(--red); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { margin: 0; min-height: 36px; padding: 4px 14px; border-radius: 999px; background: var(--surface); color: var(--green); font-size: 14px; }
+.chips button:hover { background: #f6fbf9; }
+.assistant { padding: 20px 24px; border-radius: 14px; background: var(--green-soft); }
+.assistant form { max-width: 760px; }
+.assistant h2 { font-size: 22px; font-weight: 750; letter-spacing: -.3px; }
+.assistant textarea { border-color: #9fb9ae; }
+.assistant-send { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.assistant-send button { margin: 0; }
+dialog { width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 24px; border: 0; border-radius: 16px; color: var(--ink); background: var(--surface); }
+dialog::backdrop { background: rgb(19 48 42 / .45); }
+dialog h2 { margin-bottom: 4px; font-size: 22px; font-weight: 750; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pair > div { display: grid; gap: 8px; align-content: start; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.empty button { display: block; margin: 16px auto 0; }
 .check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
 .check input { width: auto; min-height: 0; }
 .advice { display: grid; gap: 8px; }
@@ -207,9 +226,16 @@ td.wrap { white-space: normal; min-width: 160px; }
 .pagination { display: flex; justify-content: center; align-items: center; gap: 20px; }
 #content[aria-busy=true] { opacity: .6; }
 
-@media (max-width: 960px) {
+@media (max-width: 1180px) {
   .board { grid-template-columns: minmax(0, 1fr); }
   .board > #content, .board > #kit-panel { grid-column: 1; grid-row: auto; }
+}
+
+@media (max-width: 960px) {
+  .stock-row { grid-template-columns: 1fr auto; gap: 8px 16px; padding: 14px 16px; }
+  .stock-row.head { display: none; }
+  .stock-row > :nth-child(3) { grid-column: 1 / -1; }
+  .stock-row > .row-actions { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 720px) {
@@ -224,9 +250,11 @@ td.wrap { white-space: normal; min-width: 160px; }
   nav button[aria-pressed=true] { box-shadow: inset 0 -3px var(--green); background: transparent; }
   #kit, #page-title { font-size: 26px; }
   #username { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .stock-row { grid-template-columns: 1fr auto; gap: 8px 16px; padding: 14px 16px; }
-  .stock-row.head { display: none; }
-  .stock-row > :nth-child(3) { grid-column: 1 / -1; }
+  .intro { flex-wrap: wrap; gap: 8px 12px; }
+  .controls, #page-title { flex-basis: 100%; }
+  #add-medicine { flex: 1; }
+  .assistant { padding: 16px; }
+  .pair { grid-template-columns: 1fr; }
   .notice { flex-direction: column; align-items: stretch; }
 }
 
