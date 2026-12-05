@@ -49,6 +49,12 @@
             <label for="use-amount">Кількість</label><input id="use-amount" type="number" min="1" required>
             <label for="use-comment">Коментар</label><input id="use-comment" maxlength="255">
             <button type="submit">Списати</button></form></details>
+          <details><summary>Порадник</summary><form id="assistant-form">
+            <div class="muted">Підкаже, що з вашої аптечки може допомогти. Це не призначення лікаря.</div>
+            <label for="assistant-symptoms">Що турбує</label><textarea id="assistant-symptoms" rows="3" maxlength="500" required></textarea>
+            <label class="check"><input id="assistant-child" type="checkbox"> Для дитини</label>
+            <button type="submit">Отримати пораду</button>
+            <div id="assistant-result" class="advice" aria-live="polite"></div></form></details>
           <details><summary>Додати упаковку</summary><form id="package-form">
             <label for="package-medicine">Препарат</label><select id="package-medicine" required></select>
             <label for="package-quantity">Кількість</label><input id="package-quantity" type="number" min="1" required>

@@ -21,7 +21,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; }
 h1, h2, p { margin: 0; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 
 header {
   display: flex;
@@ -66,7 +66,7 @@ header {
 main { max-width: 1180px; margin: 0 auto; padding: 8px 24px 48px; }
 
 label { font-size: 14px; font-weight: 600; }
-input, select {
+input, select, textarea {
   width: 100%;
   min-height: 44px;
   padding: 9px 12px;
@@ -171,6 +171,11 @@ nav button[aria-pressed=true] { background: var(--surface); color: var(--ink); b
 .actions summary::after { content: "+"; color: var(--muted); }
 .actions details[open] summary::after { content: "−"; }
 .actions form { padding: 0 16px 16px; }
+
+.check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.check input { width: auto; min-height: 0; }
+.advice { display: grid; gap: 8px; }
+.advice .urgent { padding: 8px 12px; border-radius: 8px; background: var(--red-soft); color: var(--red); font-weight: 600; }
 
 .empty { padding: 48px 24px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed #b7c9c1; border-radius: 14px; }
 

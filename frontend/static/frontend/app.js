@@ -27,6 +27,7 @@ function logout(message = '') {
   for (const form of $('kit-panel').querySelectorAll('form')) form.reset();
   for (const text of $('kit-panel').querySelectorAll('p')) text.textContent = '';
   fillMedicines([]);
+  $('assistant-result').replaceChildren();
   $('login-error').textContent = message;
 }
 
@@ -50,8 +51,9 @@ async function api(url, options = {}, retry = true) {
     throw new Error('Потрібно увійти знову.');
   }
   if (!response.ok) {
-    const details = [400, 403, 409].includes(response.status) ? errorText(await response.json().catch(() => null)) : '';
-    throw new Error(details || (response.status === 404 ? 'Запис не знайдено або доступ втрачено.' : 'Не вдалося виконати запит. Спробуйте ще раз.'));
+    const details = [400, 403, 409, 503].includes(response.status) ? errorText(await response.json().catch(() => null)) : '';
+    const fallback = {404: 'Запис не знайдено або доступ втрачено.', 429: 'Забагато запитів, спробуйте пізніше.'}[response.status];
+    throw new Error(details || fallback || 'Не вдалося виконати запит. Спробуйте ще раз.');
   }
   return response.json();
 }
@@ -214,6 +216,7 @@ async function renderKit(current) {
 
 async function load() {
   const current = ++requestNumber;
+  if ($('assistant-result').dataset.kit !== $('kit').value) $('assistant-result').replaceChildren();
   $('error').textContent = '';
   $('status').textContent = 'Завантаження…';
   $('pagination').hidden = true;
@@ -381,6 +384,41 @@ $('kit-tab').addEventListener('click', () => selectTab('kit'));
 $('history-tab').addEventListener('click', () => selectTab('history'));
 $('notifications-tab').addEventListener('click', () => selectTab('notifications'));
 $('kit').addEventListener('change', () => { page = 1; load(); });
+
+function adviceNodes(advice) {
+  const items = [];
+  if (advice.urgent) items.push(node('p', ['Зверніться по допомогу негайно.', ...advice.red_flags].join(' '), 'urgent'));
+  else if (advice.see_doctor) items.push(node('p', 'Варто показатися лікарю.', 'urgent'));
+  items.push(node('p', advice.summary));
+  for (const match of advice.matches) {
+    const item = node('p');
+    item.append(node('strong', match.name), `: ${match.reason}`, node('span', match.cautions, 'sub'));
+    items.push(item);
+  }
+  if (advice.ask_pharmacist.length) items.push(node('p', `Можна запитати в аптеці: ${advice.ask_pharmacist.join(', ')}.`, 'muted'));
+  items.push(node('p', advice.disclaimer, 'muted'));
+  return items;
+}
+
+$('assistant-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('assistant-form').querySelector('button');
+  const result = $('assistant-result');
+  const kit = $('kit').value;
+  const session = tokens;
+  const show = (...items) => { if (kit === $('kit').value && session === tokens) result.replaceChildren(...items); };
+  button.disabled = true;
+  result.dataset.kit = kit;
+  show(node('p', 'Добираю ліки з аптечки…', 'muted'));
+  try {
+    const advice = await post(`/api/kits/${kitId()}/assistant/`, {
+      symptoms: $('assistant-symptoms').value, for_child: $('assistant-child').checked,
+    });
+    show(...adviceNodes(advice));
+  } catch (error) {
+    show(node('p', error.message, 'error'));
+  } finally { button.disabled = false; }
+});
 $('refresh').addEventListener('click', () => loadKits($('kit').value).then(load, load));
 $('previous').addEventListener('click', () => { if (previous) { page--; load(); } });
 $('next').addEventListener('click', () => { if (next) { page++; load(); } });
