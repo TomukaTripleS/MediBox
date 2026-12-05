@@ -26,18 +26,22 @@ class KitSerializer(serializers.ModelSerializer):
 
 
 class InviteSerializer(serializers.Serializer):
-    username = serializers.CharField()
+    username = serializers.CharField(required=False)
+    user_id = serializers.IntegerField(required=False)
 
-    def validate_username(self, username):
+    def validate(self, attrs):
+        if len(attrs) != 1:
+            raise serializers.ValidationError("Вкажіть username або user_id.")
         kit = self.context["kit"]
-        user = get_user_model().objects.filter(username=username).first()
+        lookup = {"pk": attrs["user_id"]} if "user_id" in attrs else {"username": attrs["username"]}
+        user = get_user_model().objects.filter(**lookup).first()
         if user is None:
             raise serializers.ValidationError("Користувача не знайдено.")
         if user.pk == kit.owner_id or kit.members.filter(pk=user.pk).exists():
             raise serializers.ValidationError("Користувач уже має доступ до аптечки.")
         if kit.invitations.filter(user=user, status=Invitation.PENDING).exists():
             raise serializers.ValidationError("Запрошення вже надіслано.")
-        return user
+        return {"user": user}
 
 
 class InvitationSerializer(serializers.ModelSerializer):

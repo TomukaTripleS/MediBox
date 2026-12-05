@@ -95,3 +95,22 @@ def test_invitations_deleted_with_kit(auth_client, kit):
     invite(auth_client("owner"), kit, "outsider")
     auth_client("owner").delete(f"/api/kits/{kit.id}/")
     assert not Invitation.objects.exists()
+
+
+def test_invite_by_id(auth_client, users, kit):
+    url = f"/api/kits/{kit.id}/invite/"
+    response = auth_client("owner").post(url, {"user_id": users["outsider"].id}, format="json")
+    assert response.status_code == 201
+    assert Invitation.objects.get().user == users["outsider"]
+
+
+@pytest.mark.parametrize("body", [{"user_id": 999}, {"user_id": "abc"}, {}, {"user_id": 1, "username": "outsider"}])
+def test_invalid_invite_by_id(auth_client, kit, body):
+    assert auth_client("owner").post(f"/api/kits/{kit.id}/invite/", body, format="json").status_code == 400
+    assert Invitation.objects.count() == 0
+
+
+@pytest.mark.parametrize("role", ["owner", "member"])
+def test_invite_by_id_with_access(auth_client, users, kit, role):
+    url = f"/api/kits/{kit.id}/invite/"
+    assert auth_client("owner").post(url, {"user_id": users[role].id}, format="json").status_code == 400
