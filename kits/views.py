@@ -30,7 +30,7 @@ UNAUTHORIZED = OpenApiResponse(ErrorSerializer, description="Відсутній 
 NOT_FOUND = OpenApiResponse(ErrorSerializer, description="Аптечка не існує або недоступна користувачу.")
 FORBIDDEN = OpenApiResponse(ErrorSerializer, description="Дія доступна лише власнику аптечки.")
 INVALID = OpenApiResponse(ValidationErrorSerializer, description="Некоректна назва або спроба додати учасника без запрошення.")
-INVITE_INVALID = OpenApiResponse(description="Користувача не знайдено, він уже має доступ або запрошення вже надіслано.")
+INVITE_INVALID = OpenApiResponse(description="Вкажіть username або user_id; користувача не знайдено, він уже має доступ або запрошення вже надіслано.")
 ANSWERED = OpenApiResponse(description="Запрошення вже оброблено.")
 NO_INVITATION = OpenApiResponse(ErrorSerializer, description="Запрошення не існує або адресоване іншому користувачу.")
 WRITE_EXAMPLE = OpenApiExample("Аптечка", value={"name": "Домашня аптечка", "members": []}, request_only=True)
@@ -80,9 +80,9 @@ class KitViewSet(viewsets.ModelViewSet):
         serializer = InviteSerializer(data=request.data, context={"kit": kit})
         serializer.is_valid(raise_exception=True)
         try:
-            invitation = Invitation.objects.create(kit=kit, user=serializer.validated_data["username"])
+            invitation = Invitation.objects.create(kit=kit, user=serializer.validated_data["user"])
         except IntegrityError:
-            raise ValidationError({"username": ["Запрошення вже надіслано."]})
+            raise ValidationError({"non_field_errors": ["Запрошення вже надіслано."]})
         logger.info("Invitation created: invitation_id=%s kit_id=%s user_id=%s", invitation.pk, kit.pk, request.user.pk)
         return Response(InvitationSerializer(invitation).data, status=status.HTTP_201_CREATED)
 
