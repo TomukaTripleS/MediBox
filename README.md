@@ -87,6 +87,12 @@ python manage.py runserver
 python manage.py shell -c "from django.contrib.auth import get_user_model; print(list(get_user_model().objects.values('id', 'username')))"
 ```
 
+## Простий інтерфейс
+
+Після `python manage.py migrate` і `python manage.py runserver` відкрийте `http://127.0.0.1:8000/`. Увійдіть наявним користувачем. У розділі історії оберіть аптечку; у розділі сповіщень можна позначити особистий запис прочитаним. Доступні оновлення списку, пагінація та вихід.
+
+Інтерфейс використовує наявний REST API. JWT зберігаються в `sessionStorage` поточної вкладки, access-токен оновлюється через refresh. Пароль не зберігається. Створення користувачів, аптечок і препаратів у цьому інтерфейсі поки немає; для підготовки даних використовуйте Swagger. CSS і JavaScript обслуговуються Django при `DJANGO_DEBUG=1`; для production потрібне окреме налаштування статики.
+
 ## API
 
 Базова адреса: `http://127.0.0.1:8000/api/`.
