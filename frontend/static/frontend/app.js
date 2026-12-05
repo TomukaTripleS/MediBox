@@ -49,6 +49,11 @@ async function api(url, options = {}, retry = true) {
   return response.json();
 }
 
+function errorText(data) {
+  if (!data || typeof data !== 'object') return '';
+  return Object.values(data).flat().filter(value => typeof value === 'string').join(' ');
+}
+
 function node(tag, text, className) {
   const element = document.createElement(tag);
   if (text !== undefined) element.textContent = text;
@@ -153,6 +158,20 @@ async function openWorkspace() {
     await load();
   } catch (error) { $('error').textContent = error.message; }
 }
+
+$('register-button').addEventListener('click', async () => {
+  if (!$('login-form').reportValidity()) return;
+  $('register-button').disabled = true;
+  $('login-error').textContent = '';
+  try {
+    const response = await fetch('/api/auth/register/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({username: $('login').value.trim(), password: $('password').value})});
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(errorText(data) || 'Не вдалося зареєструватися.');
+    $('login').value = data.username;
+    $('login-form').requestSubmit();
+  } catch (error) { $('login-error').textContent = error.message; }
+  finally { $('register-button').disabled = false; }
+});
 
 $('login-form').addEventListener('submit', async event => {
   event.preventDefault();
