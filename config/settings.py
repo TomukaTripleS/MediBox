@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "operations",
     "notifications",
     "frontend",
+    "assistant",
 ]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -53,6 +54,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_THROTTLE_RATES": {"assistant": "10/hour"},
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "MediBox API",
@@ -84,5 +86,6 @@ LOGGING = {
         "accounts": {"handlers": ["console", "file"], "level": "INFO"},
         "kits": {"handlers": ["console", "file"], "level": "INFO"},
         "medicines": {"handlers": ["console", "file"], "level": "INFO"},
+        "assistant": {"handlers": ["console", "file"], "level": "INFO"},
     },
 }

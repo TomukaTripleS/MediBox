@@ -5,6 +5,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from django.views.generic import TemplateView
 
 from accounts.views import RegisterView
+from assistant.views import AssistantView
 from kits.views import InvitationViewSet, KitViewSet
 from medicines.views import MedicineUsageView, MedicineViewSet, PackageViewSet
 from notifications.views import NotificationViewSet
@@ -30,6 +31,7 @@ urlpatterns = [
         MedicineUsageView.as_view(),
         name="medicine-use",
     ),
+    path("api/kits/<int:kit_pk>/assistant/", AssistantView.as_view(), name="kit-assistant"),
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
