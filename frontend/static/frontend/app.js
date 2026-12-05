@@ -93,13 +93,13 @@ function renderHistory(items) {
 function renderNotifications(items) {
   const list = node('div');
   for (const item of items) {
-    const card = node('article', undefined, `card notice${item.is_read ? ' read' : ''}`);
+    const card = node('article', undefined, `notice ${item.kind}${item.is_read ? ' read' : ''}`);
     const info = node('div');
-    info.append(node('span', kinds[item.kind] || item.kind, `badge ${item.kind}`), node('h2', item.message), node('p', `${date(item.created_at)} · Аптечка №${item.kit}`, 'meta'));
+    info.append(node('span', kinds[item.kind] || item.kind, `badge ${item.kind}`), node('h2', item.message), node('p', `${date(item.created_at)}, ${optionText('kit', String(item.kit))}`, 'meta'));
     card.append(info);
     if (item.is_read) card.append(node('span', 'Прочитано', 'badge read'));
     else {
-      const button = node('button', 'Прочитано', 'secondary');
+      const button = node('button', 'Позначити прочитаним', 'ghost');
       button.addEventListener('click', async () => {
         button.disabled = true;
         try {
@@ -117,39 +117,59 @@ function renderNotifications(items) {
 const today = () => new Date().toLocaleDateString('sv');
 const optionText = (select, value) => [...$(select).options].find(option => option.value === value)?.textContent || value;
 
+const day = iso => iso.split('-').reverse().join('.');
+
+function stockCell(left, medicine) {
+  const cell = node('div', undefined, left < medicine.min_quantity ? 'low' : '');
+  cell.append(node('span', `${left} ${optionText('medicine-unit', medicine.unit)}`, 'amount'));
+  if (left < medicine.min_quantity) cell.append(node('span', 'мало', 'badge low'));
+  if (medicine.min_quantity) {
+    const scale = Math.max(left, medicine.min_quantity * 2);
+    const gauge = node('div', undefined, 'gauge');
+    const fill = node('span');
+    const mark = node('i');
+    fill.style.width = `${left / scale * 100}%`;
+    mark.style.left = `${medicine.min_quantity / scale * 100}%`;
+    gauge.append(fill, mark);
+    cell.append(gauge, node('span', `мінімум ${medicine.min_quantity}`, 'sub'));
+  }
+  return cell;
+}
+
+function expiryCell(usable, all) {
+  const cell = node('div');
+  const soon = new Date(Date.now() + 7 * 864e5).toLocaleDateString('sv');
+  if (usable[0]) cell.append(node('span', day(usable[0].expires_on)));
+  if (usable[0]?.expires_on <= soon) cell.append(node('span', 'скоро спливає', 'badge'));
+  if (all.some(item => item.quantity > 0 && item.expires_on < today())) cell.append(node('span', 'є прострочені', 'badge expired'));
+  if (!cell.childNodes.length) cell.append(node('span', '—', 'muted'));
+  return cell;
+}
+
 function renderMedicines(medicines, packages) {
-  const wrapper = node('div', undefined, 'table-wrap');
-  const table = node('table');
-  const headings = node('tr');
-  for (const title of ['Препарат', 'Форма', 'Залишок', 'Мінімум', 'Найближчий термін']) headings.append(node('th', title));
-  const body = node('tbody');
+  const list = node('div', undefined, 'stock');
+  const head = node('div', undefined, 'stock-row head');
+  for (const title of ['Препарат', 'Залишок', 'Найближчий термін']) head.append(node('span', title));
+  list.append(head);
   medicines.forEach((medicine, index) => {
     const usable = packages[index].filter(item => item.expires_on >= today() && item.quantity > 0);
     const left = usable.reduce((sum, item) => sum + item.quantity, 0);
-    const row = node('tr');
-    row.append(
-      node('td', medicine.name, 'wrap'),
-      node('td', optionText('medicine-type', medicine.form)),
-      node('td', `${left} ${optionText('medicine-unit', medicine.unit)}`, left < medicine.min_quantity ? 'low' : ''),
-      node('td', medicine.min_quantity || '—'),
-      node('td', usable[0]?.expires_on || '—'),
-    );
-    body.append(row);
+    const row = node('div', undefined, 'stock-row');
+    const name = node('div', medicine.name, 'name');
+    name.append(node('span', optionText('medicine-type', medicine.form), 'sub'));
+    row.append(name, stockCell(left, medicine), expiryCell(usable, packages[index]));
+    list.append(row);
   });
-  const head = node('thead');
-  head.append(headings);
-  table.append(head, body);
-  wrapper.append(table);
-  return wrapper;
+  return list;
 }
 
 function renderInvitation(invitation) {
-  const card = node('article', undefined, 'card notice');
+  const card = node('article', undefined, 'notice invite');
   const info = node('div');
   info.append(node('span', 'Запрошення', 'badge'), node('h2', `Аптечка «${invitation.kit_name}»`));
-  const buttons = node('div', undefined, 'actions');
+  const buttons = node('div', undefined, 'actions-row');
   for (const [answer, title] of [['accept', 'Прийняти'], ['decline', 'Відхилити']]) {
-    const button = node('button', title, answer === 'accept' ? '' : 'secondary');
+    const button = node('button', title, answer === 'accept' ? '' : 'ghost');
     button.addEventListener('click', async () => {
       button.disabled = true;
       try {
@@ -187,8 +207,8 @@ async function renderKit(current) {
   if (current !== requestNumber) return;
   $('status').textContent = '';
   fillMedicines(medicines);
-  if (!kit) $('content').append(node('div', 'У вас ще немає аптечки. Створіть її нижче або прийміть запрошення.', 'empty'));
-  else if (!medicines.length) $('content').append(node('div', 'Препаратів поки немає. Додайте перший нижче.', 'empty'));
+  if (!kit) $('content').append(node('div', 'У вас ще немає аптечки. Створіть її через «Нова аптечка» або прийміть запрошення.', 'empty'));
+  else if (!medicines.length) $('content').append(node('div', 'Препаратів поки немає. Додайте перший через «Новий препарат».', 'empty'));
   else $('content').append(renderMedicines(medicines, packages));
 }
 
@@ -233,7 +253,8 @@ async function openWorkspace() {
   $('workspace').hidden = false;
   $('account').hidden = false;
   const userId = JSON.parse(atob(tokens.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).user_id;
-  $('username').textContent = `${tokens.username} · ID ${userId}`;
+  $('username').textContent = tokens.username;
+  $('user-id').textContent = `ID ${userId}`;
   $('error').textContent = '';
   $('kit').replaceChildren(node('option', 'Завантаження…'));
   $('kit').firstChild.value = '';
@@ -353,6 +374,7 @@ function selectTab(value) {
   for (const name of ['kit', 'history', 'notifications']) $(`${name}-tab`).setAttribute('aria-pressed', String(value === name));
   $('history-controls').hidden = value === 'notifications';
   $('kit-panel').hidden = value !== 'kit';
+  $('page-title').textContent = $(`${value}-tab`).textContent;
   load();
 }
 $('kit-tab').addEventListener('click', () => selectTab('kit'));
