@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MediBox — історія та сповіщення</title>
+  <title>MediBox</title>
   <link rel="stylesheet" href="{% static 'frontend/style.css' %}">
   <script src="{% static 'frontend/app.js' %}" defer></script>
 </head>
@@ -29,15 +29,39 @@
       <p id="login-error" class="error" role="alert"></p>
     </section>
     <section id="workspace" hidden>
-      <div class="intro"><div><p class="eyebrow">ОГЛЯД АПТЕЧКИ</p><h1>Історія та сповіщення</h1><p class="muted">Зміни у запасах і нагадування, які потребують уваги.</p></div><button id="refresh" class="secondary">Оновити</button></div>
-      <nav aria-label="Розділи"><button id="history-tab" aria-pressed="true">Історія операцій</button><button id="notifications-tab" aria-pressed="false">Сповіщення</button></nav>
+      <div class="intro"><div><p class="eyebrow">ОГЛЯД АПТЕЧКИ</p><h1>Моя аптечка</h1><p class="muted">Препарати, запаси, історія змін і нагадування.</p></div><button id="refresh" class="secondary">Оновити</button></div>
+      <nav aria-label="Розділи"><button id="kit-tab" aria-pressed="true">Аптечка</button><button id="history-tab" aria-pressed="false">Історія операцій</button><button id="notifications-tab" aria-pressed="false">Сповіщення</button></nav>
       <div id="history-controls" class="controls"><label for="kit">Аптечка</label><select id="kit"><option value="">Завантаження…</option></select></div>
       <p id="status" class="muted" role="status" aria-live="polite"></p>
       <p id="error" class="error" role="alert"></p>
       <section id="content" aria-label="Результати"></section>
+      <section id="kit-panel" class="forms" aria-label="Дії з аптечкою">
+        <form id="kit-form" class="card"><h2>Нова аптечка</h2>
+          <label for="kit-name">Назва</label><input id="kit-name" required maxlength="150">
+          <button type="submit">Створити</button></form>
+        <form id="invite-form" class="card"><h2>Запросити учасника</h2>
+          <label for="invite-username">ID або ім’я користувача</label><input id="invite-username" required>
+          <button type="submit">Запросити</button></form>
+        <form id="medicine-form" class="card"><h2>Новий препарат</h2>
+          <label for="medicine-name">Назва</label><input id="medicine-name" required maxlength="150">
+          <label for="medicine-type">Форма</label><select id="medicine-type"><option value="tablet">Таблетки</option><option value="capsule">Капсули</option><option value="syrup">Сироп</option><option value="drops">Краплі</option><option value="ointment">Мазь</option><option value="spray">Спрей</option><option value="injection">Ін’єкції</option><option value="powder">Порошок</option><option value="other">Інше</option></select>
+          <label for="medicine-unit">Одиниця</label><select id="medicine-unit"><option value="pcs">шт</option><option value="ml">мл</option><option value="g">г</option></select>
+          <label for="medicine-min">Мінімальний залишок</label><input id="medicine-min" type="number" min="0" value="0" required>
+          <button type="submit">Додати</button></form>
+        <form id="package-form" class="card"><h2>Нова упаковка</h2>
+          <label for="package-medicine">Препарат</label><select id="package-medicine" required></select>
+          <label for="package-quantity">Кількість</label><input id="package-quantity" type="number" min="1" required>
+          <label for="package-expires">Придатний до</label><input id="package-expires" type="date" required>
+          <button type="submit">Додати</button></form>
+        <form id="use-form" class="card"><h2>Списати</h2>
+          <label for="use-medicine">Препарат</label><select id="use-medicine" required></select>
+          <label for="use-amount">Кількість</label><input id="use-amount" type="number" min="1" required>
+          <label for="use-comment">Коментар</label><input id="use-comment" maxlength="255">
+          <button type="submit">Списати</button></form>
+      </section>
       <div id="pagination" class="pagination" hidden><button id="previous" class="secondary">Попередня</button><span id="page-label"></span><button id="next" class="secondary">Наступна</button></div>
     </section>
   </main>
-  <footer>MediBox · Історія операцій та особисті сповіщення</footer>
+  <footer>MediBox · Сімейна аптечка</footer>
 </body>
 </html>
